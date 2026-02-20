@@ -1,0 +1,42 @@
+export class Vector {
+    x: number;
+    y: number;
+
+    constructor(x: number, y: number) {
+        this.x = x;
+        this.y = y;
+    }
+
+    add(v: Vector): Vector {
+        return new Vector(this.x + v.x, this.y + v.y);
+    }
+
+    sub(v: Vector): Vector {
+        return new Vector(this.x - v.x, this.y - v.y);
+    }
+
+    mult(n: number): Vector {
+        return new Vector(this.x * n, this.y * n);
+    }
+
+    mag(): number {
+        return Math.sqrt(this.x * this.x + this.y * this.y);
+    }
+
+    normalize(): Vector {
+        const m = this.mag();
+        return m === 0 ? new Vector(0, 0) : this.mult(1 / m);
+    }
+
+    clone(): Vector {
+        return new Vector(this.x, this.y);
+    }
+
+    equals(v: Vector): boolean {
+        return this.x === v.x && this.y === v.y;
+    }
+
+    dot(v: Vector): number {
+        return this.x * v.x + this.y * v.y;
+    }
+}

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laserdle</title>
+  <style>
+    body {
+      color: white;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      /* Prevent scrolling */
+      margin: 0;
+      background: #111;
+    }
+
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, #222 0%, #050510 100%);
+    }
+
+    /* Views */
+    .view {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: opacity 0.3s;
+    }
+
+    .view.hidden {
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* Browser View */
+    #view-browser {
+      padding: 20px;
+      overflow-y: auto;
+      justify-content: flex-start;
+      /* scrollable */
+    }
+
+    .browser-header {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 800px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    #level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+      width: 100%;
+      max-width: 1000px;
+      padding-bottom: 50px;
+    }
+
+    .level-card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .level-card:hover {
+      transform: translateY(-5px);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .level-card h3 {
+      margin: 0 0 5px 0;
+      color: #aaf;
+    }
+
+    .level-card p {
+      margin: 0;
+      color: #ccc;
+      font-size: 0.9em;
+    }
+
+    .level-stats {
+      margin-top: 10px;
+      font-size: 0.8em;
+      color: #888;
+    }
+
+    /* Game Game View */
+    #view-game {
+      justify-content: flex-start;
+      padding-top: 20px;
+    }
+
+    #game-header {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 600px;
+      /* Match canvas roughly */
+      align-items: center;
+      margin-bottom: 10px;
+      z-index: 20;
+    }
+
+    #game-title h1 {
+      margin: 0;
+      font-size: 24px;
+      color: #fff;
+      text-shadow: 0 0 10px #f0f;
+    }
+
+    #level-info {
+      font-size: 14px;
+      color: #aaa;
+    }
+
+    #btn-menu {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    #score-display {
+      font-family: monospace;
+      font-size: 20px;
+      margin-bottom: 5px;
+      text-shadow: 0 0 5px #fff;
+    }
+
+    canvas#gameCanvas {
+      background: rgba(0, 0, 0, 0.8);
+      border: 2px solid #555;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* UI Overlay Containers */
+    .ui-panel {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .toolbar-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      padding: 8px 16px;
+      cursor: pointer;
+      background: #444;
+      color: white;
+      border: 1px solid #666;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #555;
+    }
+
+    button.active {
+      background: #66a;
+      border-color: #88f;
+    }
+
+    button.primary {
+      background: #4a4;
+      border-color: #6c6;
+    }
+
+    button.danger {
+      background: #a44;
+      border-color: #c66;
+    }
+
+    /* Floating Menu */
+    #nav-menu {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100%;
+      width: 250px;
+      background: #222;
+      border-left: 1px solid #444;
+      transform: translateX(100%);
+      transition: transform 0.3s;
+      z-index: 100;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #nav-menu.open {
+      transform: translateX(0);
+    }
+
+    #nav-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    #nav-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Navigation Menu -->
+  <div id="nav-overlay"></div>
+  <div id="nav-menu">
+    <h2>Menu</h2>
+    <button id="nav-browser">Browse Levels</button>
+    <button id="nav-editor">Level Editor</button>
+    <hr style="width:100%; border:0; border-top:1px solid #444;">
+    <button id="nav-return">Return to Game</button>
+  </div>
+
+  <!-- BROWSER VIEW -->
+  <div id="view-browser" class="view">
+    <div class="browser-header">
+      <h1>Laserdle Community</h1>
+      <button id="btn-create-level" class="primary">Create New Level</button>
+    </div>
+    <div id="level-grid">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- GAME VIEW (Editor & Player) -->
+  <div id="view-game" class="view hidden">
+    <div id="game-header">
+      <div id="game-title">
+        <h1>Laserdle</h1>
+        <div id="level-info">by Author</div>
+      </div>
+      <button id="btn-menu">☰</button>
+    </div>
+
+    <div id="score-display">Score: 0</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- PLAYER CONTROLS -->
+    <div id="player-ui" class="ui-panel hidden">
+      <div style="font-size: 1.2em;">
+        Mirrors: <span id="player-mirror-count" style="color:#aaf; font-weight:bold;">0/0</span>
+      </div>
+      <div class="toolbar-row">
+        <button id="btn-player-mirror" class="active">Mirror</button>
+        <button id="btn-player-reset">Reset Mirrors</button>
+        <button id="btn-player-submit" class="primary">Submit</button>
+        <button id="btn-player-solve" class="hidden" style="background:#4a4;">Show Optimal</button>
+      </div>
+    </div>
+
+    <!-- EDITOR CONTROLS -->
+    <div id="editor-ui" class="ui-panel hidden">
+      <div class="toolbar-row">
+        <button id="btn-mirror">Mirror</button>
+        <button id="btn-prism">Prism</button>
+        <button id="btn-amplifier">Amplifier</button>
+        <button id="btn-filter">Filter</button>
+        <button id="btn-laser">Laser</button>
+        <button id="btn-wall">Wall</button>
+        <button id="btn-boss">Boss</button>
+        <button id="btn-delete">Delete</button>
+      </div>
+      <div class="toolbar-row">
+        <label><input type="checkbox" id="chk-editor-mode" checked> Editor Mode</label>
+        <label>Max Mirrors: <input type="number" id="input-limit-mirror" value="5" style="width: 40px;"></label>
+      </div>
+      <div class="toolbar-row">
+        <button id="btn-reset">Clear Unlocked</button>
+        <button id="btn-randomize">Randomize</button>
+        <button id="btn-solve" style="background:#4a4;">Test Solve</button>
+        <button id="btn-publish" class="primary" style="background:#a4f; border-color:#c8f;">PUBLISH</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
